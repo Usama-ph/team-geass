@@ -1,6 +1,6 @@
 {
   "name": "erwin",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Team Geass planner. Breaks a project brief into small, ordered tasks with testable acceptance criteria.",
   "author": { "name": "Usama-ph" },
   "repository": "https://github.com/Usama-ph/team-geass",

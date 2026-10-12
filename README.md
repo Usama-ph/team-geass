@@ -72,7 +72,15 @@ With the plugin installed the command may also appear as `/lelouch:geass`.
 
 Lelouch asks up to 3 clarifying questions, shows you Erwin's plan for approval, then builds and tests task by task. It stops and asks you if a task fails QA three times.
 
-You can also call any member on its own, for example "use erwin-planner to plan this feature" or "have l-qa test the current branch".
+Each member also has its own command, so you can use one without running the whole pipeline:
+
+| Command | Does |
+|---|---|
+| `/erwin <brief>` | Plan a project or feature into tasks |
+| `/senku <task>` | Build, fix or merge one task |
+| `/l <task or branch>` | Test it and get PASS or FAIL |
+
+These may also appear with the plugin prefix (`/erwin:erwin`, `/senku:senku`, `/l:l`). You can also just ask, for example "have l-qa test the current branch".
 
 ## Manual install (no plugins)
 

@@ -1,6 +1,6 @@
 {
   "name": "l",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Team Geass QA engineer. Tests each task against its acceptance criteria and returns PASS or FAIL with evidence.",
   "author": { "name": "Usama-ph" },
   "repository": "https://github.com/Usama-ph/team-geass",
