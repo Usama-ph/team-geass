@@ -1,0 +1,13 @@
+{
+  "name": "team-geass",
+  "owner": { "name": "Usama-ph" },
+  "metadata": {
+    "description": "Four Claude Code agents that plan, build and test a software project from one brief."
+  },
+  "plugins": [
+    { "name": "lelouch", "source": "./lelouch", "description": "Orchestrator: runs the pipeline and adds /geass." },
+    { "name": "erwin",   "source": "./erwin",   "description": "Planner: breaks the brief into tasks with acceptance criteria." },
+    { "name": "senku",   "source": "./senku",   "description": "Full-stack developer: builds each task on its own branch." },
+    { "name": "l",       "source": "./l",       "description": "QA: tests each task and returns PASS or FAIL." }
+  ]
+}

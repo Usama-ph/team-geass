@@ -1,15 +1,14 @@
 #!/usr/bin/env sh
-# Installs the Team Geass agents for Claude Code.
+# Manual install without the plugin system (prefer `/plugin install`, see README).
 #   ./install.sh                  -> user level (~/.claude), available in every project
 #   ./install.sh /path/to/my-app  -> only for that project
 set -e
 here=$(cd "$(dirname "$0")" && pwd)
 if [ -n "$1" ]; then root="$1/.claude"; else root="$HOME/.claude"; fi
 
-mkdir -p "$root/agents" "$root/commands"
-cp "$here/lelouch/lelouch-orchestrator.md" "$here/erwin/erwin-planner.md" \
-   "$here/senku/senku-fullstack.md" "$here/l/l-qa.md" "$root/agents/"
-cp "$here/lelouch/commands/geass.md" "$root/commands/"
+mkdir -p "$root/agents" "$root/skills/geass"
+for p in lelouch erwin senku l; do cp "$here/$p/agents/"*.md "$root/agents/"; done
+cp "$here/lelouch/skills/geass/SKILL.md" "$root/skills/geass/"
 
 echo "Installed Team Geass into $root"
-echo "Start with:  claude --agent lelouch-orchestrator   or type /geass <brief> in any session"
+echo "Start with /geass <brief> in any Claude Code session"

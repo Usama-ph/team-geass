@@ -1,13 +1,13 @@
 # Team Geass
 
-A team of four Claude Code agents that plans, builds and tests a software project from a single brief.
+A team of four Claude Code agents that plans, builds and tests a software project from a single brief. Each member is its own plugin, and this repo is the marketplace that serves them.
 
-| Agent | Folder | Role | From |
+| Plugin | Agent | Role | From |
 |---|---|---|---|
-| **Lelouch** | [`lelouch/`](lelouch/) | Orchestrator: runs the pipeline and decides who moves next | Code Geass |
-| **Erwin** | [`erwin/`](erwin/) | Planner: breaks the brief into small tasks with acceptance criteria | Attack on Titan |
-| **Senku** | [`senku/`](senku/) | Full-stack developer: builds each task on its own branch | Dr. Stone |
-| **L** | [`l/`](l/) | QA: tests each task and returns PASS or FAIL with evidence | Death Note |
+| [`lelouch`](lelouch/) | `lelouch-orchestrator` + `/geass` | Orchestrator: runs the pipeline and decides who moves next | Code Geass |
+| [`erwin`](erwin/) | `erwin-planner` | Planner: breaks the brief into small tasks with acceptance criteria | Attack on Titan |
+| [`senku`](senku/) | `senku-fullstack` | Full-stack developer: builds each task on its own branch | Dr. Stone |
+| [`l`](l/) | `l-qa` | QA: tests each task and returns PASS or FAIL with evidence | Death Note |
 
 An interactive 3D view of the pipeline is in [`docs/team-geass.html`](docs/team-geass.html).
 
@@ -35,46 +35,51 @@ The agents hand work to each other through files in the target project's `.geass
 
 Each agent has only the tools it needs. Erwin and L can't edit application code, and L can't grade its own homework: it may add tests but never touch the code under test.
 
-## Install
+## Install as plugins
 
-Windows (PowerShell):
+In any Claude Code session:
 
-```powershell
-git clone https://github.com/Usama-ph/team-geass.git
-cd team-geass
-.\install.ps1                       # all projects (~/.claude)
-.\install.ps1 -Project C:\code\app  # one project only
+```
+/plugin marketplace add Usama-ph/team-geass
+/plugin install lelouch@team-geass
+/plugin install erwin@team-geass
+/plugin install senku@team-geass
+/plugin install l@team-geass
 ```
 
-macOS / Linux / Git Bash:
+Or from a terminal:
 
 ```bash
-git clone https://github.com/Usama-ph/team-geass.git
-cd team-geass
-./install.sh                # all projects
-./install.sh ~/code/app     # one project only
+claude plugin marketplace add Usama-ph/team-geass
+claude plugin install lelouch@team-geass
 ```
+
+Install any member on its own (for example just `l` for a QA reviewer). Lelouch needs the other three to run the full pipeline and will tell you which one is missing.
+
+The repo is private, so the machine adding the marketplace needs GitHub access to it (for example via `gh auth login`).
+
+Update later with `/plugin marketplace update team-geass`.
 
 ## Run
 
-Claude Code subagents can't start other subagents, so the orchestrator has to be the main session. Either:
-
-```bash
-claude --agent lelouch-orchestrator
-```
-
-then give it your brief, or in any normal Claude Code session type:
+In a Claude Code session opened in the project folder:
 
 ```
 /geass Build a grocery delivery app with product catalog, cart, checkout and order tracking
 ```
 
+With the plugin installed the command may also appear as `/lelouch:geass`.
+
 Lelouch asks up to 3 clarifying questions, shows you Erwin's plan for approval, then builds and tests task by task. It stops and asks you if a task fails QA three times.
 
-You can also call any agent on its own, e.g. "use erwin-planner to plan this feature" or "have l-qa test the current branch".
+You can also call any member on its own, for example "use erwin-planner to plan this feature" or "have l-qa test the current branch".
+
+## Manual install (no plugins)
+
+`install.ps1` (Windows) or `install.sh` (macOS/Linux) copy the agents and the `/geass` skill straight into `~/.claude`, or into a project's `.claude` folder if you pass its path. Don't use this together with the plugins, or every agent shows up twice.
 
 ## Tips
 
 - Add `.geass/` to your project's `.gitignore` if you don't want the plans and reports committed.
 - Senku never pushes to a remote unless Lelouch tells it to.
-- Edit the agent files to match your stack: test commands, preferred libraries, branch naming.
+- Edit the agent files to match your stack: test commands, preferred libraries, branch naming. Bump `version` in the plugin's `.claude-plugin/plugin.json` when you do.

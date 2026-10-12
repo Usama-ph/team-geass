@@ -1,0 +1,8 @@
+{
+  "name": "senku",
+  "version": "1.0.0",
+  "description": "Team Geass full-stack developer. Builds one task at a time on its own branch, with unit tests.",
+  "author": { "name": "Usama-ph" },
+  "repository": "https://github.com/Usama-ph/team-geass",
+  "keywords": ["team-geass", "fullstack", "development"]
+}

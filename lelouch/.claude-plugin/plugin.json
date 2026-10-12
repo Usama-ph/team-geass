@@ -1,0 +1,8 @@
+{
+  "name": "lelouch",
+  "version": "1.0.0",
+  "description": "Team Geass orchestrator. Runs plan, build, test and merge across Erwin, Senku and L. Adds the /geass command.",
+  "author": { "name": "Usama-ph" },
+  "repository": "https://github.com/Usama-ph/team-geass",
+  "keywords": ["team-geass", "orchestrator", "pipeline"]
+}
