@@ -1,0 +1,80 @@
+# Team Geass
+
+A team of four Claude Code agents that plans, builds and tests a software project from a single brief.
+
+| Agent | Folder | Role | From |
+|---|---|---|---|
+| **Lelouch** | [`lelouch/`](lelouch/) | Orchestrator: runs the pipeline and decides who moves next | Code Geass |
+| **Erwin** | [`erwin/`](erwin/) | Planner: breaks the brief into small tasks with acceptance criteria | Attack on Titan |
+| **Senku** | [`senku/`](senku/) | Full-stack developer: builds each task on its own branch | Dr. Stone |
+| **L** | [`l/`](l/) | QA: tests each task and returns PASS or FAIL with evidence | Death Note |
+
+An interactive 3D view of the pipeline is in [`docs/team-geass.html`](docs/team-geass.html).
+
+## How it works
+
+```
+you ──brief──▶ Lelouch ──▶ Erwin ──▶ plan.md + tasks.json ──▶ you approve
+                  │
+                  └─ for each task, in dependency order:
+                       Senku builds on geass/T1 ──▶ L tests
+                         ▲                            │
+                         └──── FAIL (max 3 retries) ──┤
+                                                      └── PASS ──▶ Senku merges to main
+```
+
+The agents hand work to each other through files in the target project's `.geass/` folder:
+
+```
+.geass/brief.md            the brief
+.geass/plan.md             stack, architecture, risks
+.geass/tasks.json          tasks, dependencies, acceptance criteria
+.geass/reports/T1-build.md what Senku built
+.geass/reports/T1-qa.md    L's verdict
+```
+
+Each agent has only the tools it needs. Erwin and L can't edit application code, and L can't grade its own homework: it may add tests but never touch the code under test.
+
+## Install
+
+Windows (PowerShell):
+
+```powershell
+git clone https://github.com/Usama-ph/team-geass.git
+cd team-geass
+.\install.ps1                       # all projects (~/.claude)
+.\install.ps1 -Project C:\code\app  # one project only
+```
+
+macOS / Linux / Git Bash:
+
+```bash
+git clone https://github.com/Usama-ph/team-geass.git
+cd team-geass
+./install.sh                # all projects
+./install.sh ~/code/app     # one project only
+```
+
+## Run
+
+Claude Code subagents can't start other subagents, so the orchestrator has to be the main session. Either:
+
+```bash
+claude --agent lelouch-orchestrator
+```
+
+then give it your brief, or in any normal Claude Code session type:
+
+```
+/geass Build a grocery delivery app with product catalog, cart, checkout and order tracking
+```
+
+Lelouch asks up to 3 clarifying questions, shows you Erwin's plan for approval, then builds and tests task by task. It stops and asks you if a task fails QA three times.
+
+You can also call any agent on its own, e.g. "use erwin-planner to plan this feature" or "have l-qa test the current branch".
+
+## Tips
+
+- Add `.geass/` to your project's `.gitignore` if you don't want the plans and reports committed.
+- Senku never pushes to a remote unless Lelouch tells it to.
+- Edit the agent files to match your stack: test commands, preferred libraries, branch naming.

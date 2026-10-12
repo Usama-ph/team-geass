@@ -1,0 +1,487 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Team Geass</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=JetBrains+Mono:wght@400;600&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap">
+<style>
+/* Layout: full-bleed 3D stage; HUD pinned top-left, live log bottom-left, agent dossier pinned right (bottom sheet on phones). Single dark world by choice. */
+:root{
+  --void:#0b0d1c;
+  --panel:rgba(16,18,38,.86);
+  --edge:#2b2f5c;
+  --ink:#ecebf5;
+  --muted:#9799bf;
+  --lelouch:#b45cff;
+  --shika:#e9b04b;
+  --senku:#3fc8d8;
+  --ell:#e8e4da;
+  --task:#7aa2ff;
+  --fail:#ff5d6c;
+  --pass:#6ee08a;
+  --display:"Dela Gothic One","Arial Black",Impact,sans-serif;
+  --body:"Zen Kaku Gothic New",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Consolas,monospace;
+  color-scheme:dark;
+}
+html,body{height:100%}
+body{background:var(--void);color:var(--ink);font-family:var(--body);overflow:hidden}
+#stage{position:fixed;inset:0}
+#stage canvas{display:block;cursor:grab}
+#stage canvas:active{cursor:grabbing}
+
+.hud{position:fixed;top:calc(16px + env(safe-area-inset-top,0px));left:16px;max-width:min(420px,calc(100% - 32px));pointer-events:none;display:grid;gap:8px}
+.eyebrow{margin:0;font:600 11px/1.2 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+h1{margin:0;font:400 clamp(30px,5vw,48px)/1 var(--display);letter-spacing:.01em;text-wrap:balance}
+h1 span{color:var(--lelouch)}
+.lede{margin:0;font-size:14px;line-height:1.5;color:var(--muted);max-width:36ch}
+.phases{list-style:none;margin:6px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:6px;counter-reset:ph}
+.phases li{counter-increment:ph;font:600 11px/1 var(--mono);letter-spacing:.06em;text-transform:uppercase;padding:7px 9px;border:1px solid var(--edge);border-radius:3px;color:var(--muted);transition:color .25s,border-color .25s,background .25s}
+.phases li::before{content:counter(ph) " ";opacity:.55}
+.phases li.on{color:var(--void);background:var(--ink);border-color:var(--ink)}
+
+.log{position:fixed;left:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));width:min(430px,calc(100% - 32px));display:grid;gap:4px;pointer-events:none}
+.log .row{display:grid;grid-template-columns:22px 82px 1fr;gap:8px;align-items:baseline;font:12px/1.45 var(--mono);color:var(--muted);opacity:.55}
+.log .row:last-child{opacity:1;color:var(--ink)}
+.log .t{font-variant-numeric:tabular-nums;opacity:.6}
+.log .who{font-weight:600}
+
+.controls{position:fixed;right:16px;top:calc(16px + env(safe-area-inset-top,0px));display:flex;gap:6px}
+.controls button,.tabs button{font:600 12px/1 var(--mono);color:var(--ink);background:var(--panel);border:1px solid var(--edge);border-radius:4px;padding:9px 12px;cursor:pointer}
+.controls button:hover,.tabs button:hover{border-color:var(--muted)}
+button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+
+.dossier{position:fixed;right:16px;top:calc(64px + env(safe-area-inset-top,0px));width:340px;max-height:calc(100% - 96px);overflow:auto;background:var(--panel);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid var(--edge);border-radius:6px;padding:18px;display:grid;gap:12px}
+.tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
+.tabs button{padding:8px 4px;font-size:11px;border-color:transparent;background:transparent;color:var(--muted)}
+.tabs button[aria-selected="true"]{color:var(--ink);border-color:var(--c)}
+.dossier h2{margin:0;font:400 30px/1 var(--display);color:var(--c)}
+.dossier .why{margin:0;font-size:14px;line-height:1.55;color:var(--muted)}
+.dossier h3{margin:4px 0 0;font:600 10px/1 var(--mono);letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}
+.dossier ul{margin:0;padding-left:18px;display:grid;gap:4px;font-size:14px;line-height:1.5}
+.dossier ul li::marker{color:var(--c)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font:12px/1 var(--mono);padding:6px 8px;border:1px solid var(--edge);border-radius:3px}
+.chip.no{color:var(--muted);text-decoration:line-through}
+.dossier code{font:12px/1.4 var(--mono);color:var(--ink);background:rgba(255,255,255,.05);padding:8px 10px;border-radius:3px;overflow-wrap:anywhere;display:block}
+.hand{font:12px/1.6 var(--mono);color:var(--muted)}
+.hand b{color:var(--ink);font-weight:600}
+
+#labels{position:fixed;inset:0;pointer-events:none}
+.lbl{position:absolute;left:0;top:0;pointer-events:auto;background:none;border:0;padding:4px 6px;cursor:pointer;text-align:center;color:var(--ink);display:grid;gap:2px;white-space:nowrap}
+.lbl b{font:400 15px/1 var(--display);color:var(--c)}
+.lbl small{font:600 10px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.lbl.sel b{text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:2px}
+.lbl.static{pointer-events:none}
+
+@media (max-width:760px){
+  .log{display:none}
+  .lede{display:none}
+  .dossier{top:auto;left:16px;right:16px;width:auto;bottom:calc(16px + env(safe-area-inset-bottom,0px));max-height:40%;padding:14px;gap:10px}
+  .dossier h2{font-size:24px}
+  .controls{top:auto;bottom:calc(16px + env(safe-area-inset-bottom,0px) + 40% + 8px)}
+}
+@media (prefers-reduced-motion:reduce){.phases li{transition:none}}
+</style>
+
+<div id="stage" aria-label="3D diagram of the agent pipeline. Drag to orbit, scroll to zoom."></div>
+<div id="labels"></div>
+
+<header class="hud">
+  <p class="eyebrow">Claude Code · multi-agent pipeline</p>
+  <h1>Team <span>Geass</span></h1>
+  <p class="lede">One orchestrator commands three specialists. Watch a project brief become planned, built, tested and merged. Click an agent to read its brief.</p>
+  <ol class="phases" id="phases">
+    <li data-p="brief">Brief</li><li data-p="plan">Plan</li><li data-p="build">Build</li><li data-p="test">Test</li><li data-p="ship">Ship</li>
+  </ol>
+</header>
+
+<div class="controls">
+  <button id="play" type="button" aria-pressed="true">Pause</button>
+  <button id="replay" type="button">Replay</button>
+</div>
+
+<section class="log" id="log" aria-live="polite" aria-label="Pipeline log"></section>
+
+<aside class="dossier" id="dossier" aria-label="Agent details">
+  <div class="tabs" role="tablist" id="tabs"></div>
+  <div id="dbody"></div>
+</aside>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+(function(){
+const css = getComputedStyle(document.documentElement);
+const col = n => new THREE.Color(css.getPropertyValue(n).trim());
+const C = {lelouch:col('--lelouch'),shika:col('--shika'),senku:col('--senku'),ell:col('--ell'),task:col('--task'),fail:col('--fail'),pass:col('--pass'),void:col('--void')};
+
+const AGENTS = {
+  lelouch:{name:'Lelouch',role:'Orchestrator',anime:'Code Geass',cv:'--lelouch',pos:new THREE.Vector3(0,4.4,0),
+    why:'Plays every piece on the board several moves ahead. Never writes code himself; he decides who moves next.',
+    does:['Takes your project brief','Calls Erwin for a task plan','Dispatches tasks to Senku in dependency order','Routes every finished build to L','Sends failures back to Senku, 3 retries max, then asks you'],
+    tools:['Agent','Read','TodoWrite'],no:['Edit','Write'],
+    hand:'<b>brief</b> → Erwin · <b>task</b> → Senku · <b>build</b> → L · <b>verdict</b> → merge or retry',
+    file:'.claude/agents/lelouch-orchestrator.md'},
+  shika:{name:'Erwin',role:'Planner',anime:'Attack on Titan',cv:'--shika',pos:new THREE.Vector3(-5,0,1.6),
+    why:'Commander of the Survey Corps. Designed the long-range scouting formation so every squad knows its position before leaving the walls.',
+    does:['Reads the brief and the existing repo','Splits the project into tasks small enough for one sitting','Writes acceptance criteria and dependencies per task','Outputs plan.md and tasks.json'],
+    tools:['Read','Glob','Grep','WebSearch'],no:['Edit','Bash'],
+    hand:'in: <b>brief</b> · out: <b>tasks.json</b> → Lelouch',
+    file:'.claude/agents/erwin-planner.md'},
+  senku:{name:'Senku',role:'Full-stack dev',anime:'Dr. Stone',cv:'--senku',pos:new THREE.Vector3(0,0,-3.6),
+    why:'Rebuilds civilisation from stone, one invention at a time. Ten billion percent sure the build will work.',
+    does:['Takes one task and its acceptance criteria','Builds UI, API and schema changes end to end','Writes unit tests next to the code','Commits to a task branch and reports back'],
+    tools:['Read','Write','Edit','Bash'],no:[],
+    hand:'in: <b>task</b> · out: <b>branch + diff</b> → Lelouch',
+    file:'.claude/agents/senku-fullstack.md'},
+  ell:{name:'L',role:'QA',anime:'Death Note',cv:'--ell',pos:new THREE.Vector3(5,0,1.6),
+    why:'Assumes every build is guilty until the evidence says otherwise.',
+    does:['Runs the full test suite on the task branch','Checks each acceptance criterion one by one','Writes end-to-end tests for user flows','Files failures with repro steps and logs','Cannot edit app code, so he never grades his own homework'],
+    tools:['Read','Bash','Write (tests only)'],no:['Edit'],
+    hand:'in: <b>branch</b> · out: <b>pass / fail report</b> → Lelouch',
+    file:'.claude/agents/l-qa.md'}
+};
+const SHIP = new THREE.Vector3(0,-0.4,5.4);
+
+/* ---------- renderer ---------- */
+const stage = document.getElementById('stage');
+const renderer = new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));
+renderer.setClearColor(C.void,1);
+stage.appendChild(renderer.domElement);
+const scene = new THREE.Scene();
+scene.fog = new THREE.FogExp2(C.void,0.03);
+const camera = new THREE.PerspectiveCamera(45,1,0.1,300);
+const controls = new THREE.OrbitControls(camera,renderer.domElement);
+controls.enableDamping = true; controls.dampingFactor = .08;
+controls.minDistance = 8; controls.maxDistance = 40;
+controls.maxPolarAngle = Math.PI*0.52;
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+controls.autoRotate = !reduce; controls.autoRotateSpeed = .35;
+
+function fit(){
+  const w = innerWidth, h = innerHeight, a = w/h;
+  renderer.setSize(w,h); camera.aspect = a; camera.updateProjectionMatrix();
+  const narrow = a < .9;
+  if(!fit.done){
+    camera.position.set(0, narrow?9:6.5, narrow?27:16);
+    controls.target.set(0, narrow?-1.6:1, 0);
+    fit.done = true;
+  }
+}
+addEventListener('resize',fit); fit();
+
+scene.add(new THREE.AmbientLight(0x8088c0,.55));
+const dl = new THREE.DirectionalLight(0xffffff,.65); dl.position.set(5,10,7); scene.add(dl);
+
+/* floor + stars */
+const grid = new THREE.GridHelper(60,60,0x2b2f5c,0x171a36);
+grid.position.y = -1.25; grid.material.transparent = true; grid.material.opacity = .55; scene.add(grid);
+{
+  const g = new THREE.BufferGeometry(), n = 900, p = new Float32Array(n*3);
+  for(let i=0;i<n;i++){const r=45+Math.random()*60,t=Math.random()*Math.PI*2,u=Math.random()*.9+.05;
+    p[i*3]=r*Math.cos(t)*Math.sin(u*Math.PI);p[i*3+1]=r*Math.cos(u*Math.PI)*.6+8;p[i*3+2]=r*Math.sin(t)*Math.sin(u*Math.PI);}
+  g.setAttribute('position',new THREE.BufferAttribute(p,3));
+  scene.add(new THREE.Points(g,new THREE.PointsMaterial({color:0x9799bf,size:.18,transparent:true,opacity:.7,fog:false})));
+}
+
+/* ---------- agent nodes ---------- */
+const nodes = {};
+function std(c){return new THREE.MeshStandardMaterial({color:c,emissive:c,emissiveIntensity:.35,metalness:.25,roughness:.4,flatShading:true});}
+function wire(c,o){return new THREE.MeshBasicMaterial({color:c,wireframe:true,transparent:true,opacity:o});}
+
+function pedestal(pos,c){
+  const g = new THREE.Group(); g.position.set(pos.x,pos.y-1.15,pos.z);
+  const base = new THREE.Mesh(new THREE.CylinderGeometry(1.05,1.2,.16,48),new THREE.MeshStandardMaterial({color:0x14173a,metalness:.4,roughness:.6}));
+  const ring = new THREE.Mesh(new THREE.RingGeometry(1.25,1.36,64),new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:.6,side:THREE.DoubleSide}));
+  ring.rotation.x = -Math.PI/2; ring.position.y = -.07;
+  g.add(base,ring); scene.add(g); return ring;
+}
+
+function build(key){
+  const a = AGENTS[key], c = C[key], g = new THREE.Group(), spin = new THREE.Group();
+  g.position.copy(a.pos); g.add(spin);
+  let core;
+  if(key==='lelouch'){
+    core = new THREE.Mesh(new THREE.OctahedronGeometry(.95,0),std(c)); core.scale.y = 1.4; spin.add(core);
+    const r1 = new THREE.Mesh(new THREE.TorusGeometry(1.6,.03,8,96),new THREE.MeshBasicMaterial({color:c}));
+    r1.rotation.x = Math.PI/2.3; spin.add(r1);
+    const r2 = new THREE.Mesh(new THREE.TorusGeometry(1.95,.015,8,96),new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:.5}));
+    r2.rotation.x = Math.PI/1.8; r2.rotation.y = .5; spin.add(r2);
+    spin.add(new THREE.Mesh(new THREE.IcosahedronGeometry(1.35,1),wire(c,.12)));
+    // command spokes down to the floor
+    const beam = new THREE.Mesh(new THREE.CylinderGeometry(.02,.02,5.5,6),new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:.25}));
+    beam.position.y = -3.1; g.add(beam);
+  } else if(key==='shika'){
+    // a Survey Corps shield
+    const s = new THREE.Shape();
+    s.moveTo(-.75,.85); s.lineTo(.75,.85); s.lineTo(.75,-.1);
+    s.quadraticCurveTo(.7,-.75,0,-1.05); s.quadraticCurveTo(-.7,-.75,-.75,-.1); s.lineTo(-.75,.85);
+    const geo = new THREE.ExtrudeGeometry(s,{depth:.22,bevelEnabled:true,bevelSize:.04,bevelThickness:.04,bevelSegments:1});
+    geo.center();
+    core = new THREE.Mesh(geo,std(c)); spin.add(core);
+    spin.add(new THREE.Mesh(new THREE.IcosahedronGeometry(1.25,1),wire(c,.1)));
+  } else if(key==='senku'){
+    core = new THREE.Mesh(new THREE.TorusKnotGeometry(.55,.17,140,16,2,3),std(c)); spin.add(core);
+    spin.add(new THREE.Mesh(new THREE.IcosahedronGeometry(1.25,1),wire(c,.1)));
+  } else {
+    core = new THREE.Mesh(new THREE.SphereGeometry(.7,32,20),new THREE.MeshStandardMaterial({color:c,emissive:c,emissiveIntensity:.25,metalness:.1,roughness:.3}));
+    spin.add(core);
+    const iris = new THREE.Mesh(new THREE.TorusGeometry(.32,.05,10,48),new THREE.MeshBasicMaterial({color:0x0b0d1c}));
+    iris.position.z = .68; spin.add(iris);
+    spin.add(new THREE.Mesh(new THREE.IcosahedronGeometry(1.15,0),wire(c,.22)));
+  }
+  const light = new THREE.PointLight(c,.8,9); g.add(light);
+  const ring = key==='lelouch' ? null : pedestal(a.pos,c);
+  g.userData.key = key;
+  scene.add(g);
+  nodes[key] = {g,spin,core,light,ring,act:0};
+}
+Object.keys(AGENTS).forEach(build);
+
+/* the main branch: where passing work lands */
+{
+  const g = new THREE.Group(); g.position.copy(SHIP);
+  const hex = new THREE.Mesh(new THREE.CylinderGeometry(1.1,1.2,.14,6),new THREE.MeshStandardMaterial({color:0x14173a,metalness:.4,roughness:.6}));
+  const edge = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.CylinderGeometry(1.1,1.2,.14,6)),new THREE.LineBasicMaterial({color:C.pass,transparent:true,opacity:.8}));
+  g.add(hex,edge); scene.add(g);
+}
+
+/* ---------- connections ---------- */
+function arc(a,b,lift,side){
+  const m = a.clone().add(b).multiplyScalar(.5); m.y += lift;
+  if(side){const d=b.clone().sub(a);m.addScaledVector(new THREE.Vector3(-d.z,0,d.x).normalize(),side);}
+  return new THREE.QuadraticBezierCurve3(a.clone(),m,b.clone());
+}
+const P = k => AGENTS[k].pos;
+const shipTop = SHIP.clone().add(new THREE.Vector3(0,.4,0));
+const CURVES = {
+  brief:arc(P('lelouch'),P('shika'),.6,0),
+  o2d:arc(P('lelouch'),P('senku'),.6,0),
+  o2q:arc(P('lelouch'),P('ell'),.6,0),
+  p2d:arc(P('shika'),P('senku'),1.4,0),
+  d2q:arc(P('senku'),P('ell'),1.4,0),
+  q2d:arc(P('ell'),P('senku'),-.6,-1.6),
+  q2s:arc(P('ell'),shipTop,1.6,0)
+};
+const LINES = {};
+function addLine(k,color,dashed,base){
+  let m;
+  if(dashed){
+    m = new THREE.LineDashedMaterial({color,dashSize:.22,gapSize:.16,transparent:true,opacity:base});
+    const l = new THREE.Line(new THREE.BufferGeometry().setFromPoints(CURVES[k].getPoints(80)),m);
+    l.computeLineDistances(); scene.add(l);
+  } else {
+    m = new THREE.MeshBasicMaterial({color,transparent:true,opacity:base});
+    scene.add(new THREE.Mesh(new THREE.TubeGeometry(CURVES[k],80,.028,6,false),m));
+  }
+  LINES[k] = {m,base,cur:base};
+}
+addLine('brief',C.lelouch,true,.3); addLine('o2d',C.lelouch,true,.3); addLine('o2q',C.lelouch,true,.3);
+addLine('p2d',C.shika,false,.28); addLine('d2q',C.senku,false,.28); addLine('q2d',C.fail,false,.18); addLine('q2s',C.pass,false,.28);
+
+/* ---------- pipeline schedule ---------- */
+const TASKS = [
+  {id:'T1',name:'Auth & accounts',tests:12},
+  {id:'T2',name:'Product catalog API',tests:9},
+  {id:'T3',name:'Cart & checkout',tests:17},
+  {id:'T4',name:'Order tracking UI',tests:8}
+];
+const FAIL = 2, TRAVEL = 1.5, BUILD = 1.6, TEST = 1.2, STAG = 1.9, PLAN_AT = 3.0, PLAN_END = 3.8, BRIEF_END = 1.8;
+const EV = [
+  {t:0,w:'lelouch',x:'Brief in: "Grocery delivery app". Calling Erwin.'},
+  {t:BRIEF_END,w:'shika',x:'Reading the brief and the repo.'},
+  {t:PLAN_AT,w:'shika',x:'Plan ready: 4 tasks, criteria, dependencies.'}
+];
+TASKS.forEach((tk,i)=>{
+  const segs = []; let t = PLAN_END + i*STAG;
+  segs.push({k:'wait',node:'shika',a:PLAN_AT,b:t});
+  const add = (k,node,dur)=>{segs.push({k,node,a:t,b:t+dur}); t+=dur;};
+  EV.push({t,w:'lelouch',x:`Dispatching ${tk.id} ${tk.name} to Senku.`});
+  add('p2d',null,TRAVEL);
+  EV.push({t,w:'senku',x:`Building ${tk.id}: UI, API, schema, unit tests.`});
+  add('build','senku',BUILD); add('d2q',null,TRAVEL);
+  EV.push({t,w:'ell',x:`Testing ${tk.id} against its acceptance criteria.`});
+  add('test','ell',TEST);
+  if(i===FAIL){
+    tk.failAt = t;
+    EV.push({t,w:'ell',x:`${tk.id} failed: total ignores delivery fee. Repro attached.`});
+    EV.push({t:t+.4,w:'lelouch',x:`Retry 1 of 3: ${tk.id} goes back to Senku.`});
+    add('q2d',null,TRAVEL);
+    EV.push({t,w:'senku',x:`Fixing ${tk.id}: fee added to order total.`});
+    add('build','senku',BUILD); tk.fixedAt = t; add('d2q',null,TRAVEL);
+    EV.push({t,w:'ell',x:`Retesting ${tk.id}.`});
+    add('test','ell',TEST);
+  }
+  tk.passAt = t;
+  EV.push({t,w:'ell',x:`${tk.id} passed. ${tk.tests}/${tk.tests} tests green.`});
+  add('q2s',null,TRAVEL); tk.shipAt = t; tk.segs = segs;
+});
+const LAST = Math.max(...TASKS.map(t=>t.shipAt));
+EV.push({t:LAST+.3,w:'lelouch',x:'All 4 tasks green. Merged to main.'});
+EV.sort((a,b)=>a.t-b.t);
+[...TASKS].sort((a,b)=>a.shipAt-b.shipAt).forEach((t,k)=>t.stack=k);
+const CYCLE = LAST + 4;
+
+/* packets */
+const briefPkt = new THREE.Mesh(new THREE.OctahedronGeometry(.26,0),new THREE.MeshBasicMaterial({color:C.lelouch}));
+scene.add(briefPkt);
+const taskMeshes = TASKS.map(()=>{
+  const m = new THREE.Mesh(new THREE.BoxGeometry(.34,.34,.34),new THREE.MeshStandardMaterial({color:C.task,emissive:C.task,emissiveIntensity:.6,roughness:.3}));
+  scene.add(m); return m;
+});
+const ease = x => x<.5 ? 2*x*x : 1-Math.pow(-2*x+2,2)/2;
+const tmp = new THREE.Vector3();
+
+function taskState(tk,i,t){
+  if(t < PLAN_AT) return null;
+  if(t >= tk.shipAt) return {pos:tmp.copy(SHIP).add(new THREE.Vector3(0,.45+tk.stack*.4,0)),seg:null,spin:.3};
+  const s = tk.segs.find(s=>t>=s.a && t<s.b);
+  if(!s) return null;
+  if(s.node){
+    const c = AGENTS[s.node].pos, ang = t*1.8 + i*Math.PI/2, r = s.k==='wait'?1.55:1.35;
+    return {pos:tmp.set(c.x+Math.cos(ang)*r, c.y+.15+Math.sin(t*3+i)*.15, c.z+Math.sin(ang)*r),seg:s,spin:2};
+  }
+  return {pos:CURVES[s.k].getPoint(ease((t-s.a)/(s.b-s.a))),seg:s,spin:4};
+}
+
+/* ---------- labels ---------- */
+const labelsEl = document.getElementById('labels');
+const LBL = {};
+Object.keys(AGENTS).forEach(k=>{
+  const a = AGENTS[k], b = document.createElement('button');
+  b.type = 'button'; b.className = 'lbl'; b.style.setProperty('--c',`var(${a.cv})`);
+  b.innerHTML = `<b>${a.name}</b><small>${a.role}</small>`;
+  b.addEventListener('click',()=>select(k));
+  labelsEl.appendChild(b); LBL[k] = {el:b,anchor:a.pos.clone().add(new THREE.Vector3(0,k==='lelouch'?-2.3:-1.75,0))};
+});
+{
+  const d = document.createElement('div'); d.className = 'lbl static'; d.style.setProperty('--c','var(--pass)');
+  d.innerHTML = '<b>main</b><small>merged work</small>'; labelsEl.appendChild(d);
+  LBL.ship = {el:d,anchor:SHIP.clone().add(new THREE.Vector3(0,-.55,0))};
+}
+function placeLabels(){
+  const w = innerWidth, h = innerHeight;
+  for(const k in LBL){
+    const v = tmp.copy(LBL[k].anchor).project(camera), el = LBL[k].el;
+    if(v.z > 1){el.style.visibility='hidden';continue;}
+    el.style.visibility='visible';
+    el.style.transform = `translate(${(v.x*.5+.5)*w}px,${(-v.y*.5+.5)*h}px) translate(-50%,0)`;
+  }
+}
+
+/* ---------- dossier ---------- */
+const tabs = document.getElementById('tabs'), dbody = document.getElementById('dbody'), dossier = document.getElementById('dossier');
+Object.keys(AGENTS).forEach(k=>{
+  const b = document.createElement('button'); b.type='button'; b.setAttribute('role','tab'); b.dataset.k=k;
+  b.style.setProperty('--c',`var(${AGENTS[k].cv})`); b.textContent = AGENTS[k].name;
+  b.addEventListener('click',()=>select(k)); tabs.appendChild(b);
+});
+let selected = null;
+function select(k){
+  selected = k; const a = AGENTS[k];
+  dossier.style.setProperty('--c',`var(${a.cv})`);
+  tabs.querySelectorAll('button').forEach(b=>b.setAttribute('aria-selected',b.dataset.k===k));
+  for(const n in LBL) LBL[n].el.classList.toggle('sel',n===k);
+  dbody.style.display='grid'; dbody.style.gap='12px';
+  dbody.innerHTML = `
+    <p class="eyebrow" style="color:var(${a.cv})">${a.role} · ${a.anime}</p>
+    <h2>${a.name}</h2>
+    <p class="why">${a.why}</p>
+    <h3>Does</h3><ul>${a.does.map(d=>`<li>${d}</li>`).join('')}</ul>
+    <h3>Tools</h3><div class="chips">${a.tools.map(t=>`<span class="chip">${t}</span>`).join('')}${a.no.map(t=>`<span class="chip no" title="Not allowed">${t}</span>`).join('')}</div>
+    <h3>Hand-off</h3><div class="hand">${a.hand}</div>
+    <h3>Agent file</h3><code>${a.file}</code>`;
+}
+select('lelouch');
+
+/* click on 3D nodes */
+const ray = new THREE.Raycaster(), ptr = new THREE.Vector2(); let down = null;
+renderer.domElement.addEventListener('pointerdown',e=>{down=[e.clientX,e.clientY];});
+renderer.domElement.addEventListener('pointerup',e=>{
+  if(!down || Math.hypot(e.clientX-down[0],e.clientY-down[1])>5) return;
+  ptr.set(e.clientX/innerWidth*2-1,-(e.clientY/innerHeight)*2+1); ray.setFromCamera(ptr,camera);
+  const hit = ray.intersectObjects(Object.values(nodes).map(n=>n.core),false)[0];
+  if(hit){for(const k in nodes) if(nodes[k].core===hit.object) select(k);}
+});
+
+/* ---------- log + phases ---------- */
+const logEl = document.getElementById('log'), phaseEls = [...document.querySelectorAll('#phases li')];
+let lastN = -1;
+function renderLog(t){
+  let n = 0; while(n<EV.length && EV[n].t<=t) n++;
+  if(n===lastN) return; lastN = n;
+  logEl.innerHTML = EV.slice(Math.max(0,n-5),n).map(e=>{
+    const a = AGENTS[e.w];
+    return `<div class="row"><span class="t">${e.t.toFixed(0).padStart(2,'0')}s</span><span class="who" style="color:var(${a.cv})">${a.name}</span><span>${e.x}</span></div>`;
+  }).join('');
+}
+
+/* ---------- loop ---------- */
+let sim = 0, playing = true, prev = performance.now();
+const playBtn = document.getElementById('play');
+playBtn.addEventListener('click',()=>{playing=!playing;playBtn.textContent=playing?'Pause':'Play';playBtn.setAttribute('aria-pressed',playing);});
+document.getElementById('replay').addEventListener('click',()=>{sim=0;lastN=-1;});
+
+function frame(now){
+  const dt = Math.min(.05,(now-prev)/1000); prev = now;
+  if(playing){sim += dt; if(sim>=CYCLE){sim=0;lastN=-1;}}
+  const t = sim;
+
+  const lineAct = {brief:0,o2d:0,o2q:0,p2d:0,d2q:0,q2d:0,q2s:0};
+  const act = {lelouch:0,shika:0,senku:0,ell:0};
+  const ph = {brief:0,plan:0,build:0,test:0,ship:0};
+
+  // brief packet
+  if(t < BRIEF_END){
+    briefPkt.visible = true; briefPkt.position.copy(CURVES.brief.getPoint(ease(t/BRIEF_END)));
+    briefPkt.rotation.y += dt*4; lineAct.brief = 1; act.lelouch = 1; ph.brief = 1;
+  } else briefPkt.visible = false;
+  if(t>=BRIEF_END && t<PLAN_END){act.shika = 1; ph.plan = 1;}
+  if(t>=LAST){act.lelouch = 1; ph.ship = 1;}
+
+  TASKS.forEach((tk,i)=>{
+    const m = taskMeshes[i], st = taskState(tk,i,t);
+    if(!st){m.visible=false;return;}
+    m.visible = true; m.position.copy(st.pos);
+    m.rotation.x += dt*st.spin; m.rotation.y += dt*st.spin*.7;
+    const grow = Math.min(1,(t-PLAN_AT)/.4); m.scale.setScalar(grow);
+    let c = C.task;
+    if(tk.failAt!==undefined && t>=tk.failAt && t<tk.fixedAt) c = C.fail;
+    if(t>=tk.passAt) c = C.pass;
+    m.material.color.copy(c); m.material.emissive.copy(c);
+    const s = st.seg; if(!s) return;
+    if(lineAct[s.k]!==undefined) lineAct[s.k] = 1;
+    if(s.k==='p2d'||s.k==='q2d') lineAct.o2d = 1;
+    if(s.k==='d2q') lineAct.o2q = 1;
+    if(s.k==='p2d'||s.k==='d2q'||s.k==='q2d') act.lelouch = Math.max(act.lelouch,.5);
+    if(s.k==='build'){act.senku=1;ph.build=1;}
+    if(s.k==='test'){act.ell=1;ph.test=1;}
+    if(s.k==='q2s') ph.ship = 1;
+  });
+
+  for(const k in LINES){const L=LINES[k],target=lineAct[k]?.95:L.base;L.cur+=(target-L.cur)*Math.min(1,dt*6);L.m.opacity=L.cur;}
+  for(const k in nodes){
+    const n = nodes[k]; n.act += (act[k]-n.act)*Math.min(1,dt*4);
+    n.spin.rotation.y += dt*(reduce?.15:(.35+n.act*1.8));
+    if(k==='lelouch') n.spin.rotation.z = Math.sin(now/2200)*.08;
+    const pulse = 1 + n.act*.07*Math.sin(now/120);
+    n.spin.scale.setScalar(pulse);
+    n.core.material.emissiveIntensity = .3 + n.act*.9;
+    n.light.intensity = .6 + n.act*1.8;
+    if(n.ring) n.ring.material.opacity = .35 + n.act*.6;
+    n.spin.position.y = Math.sin(now/900 + k.length)*.12;
+  }
+  phaseEls.forEach(li=>li.classList.toggle('on',!!ph[li.dataset.p]));
+  renderLog(t);
+
+  controls.update();
+  renderer.render(scene,camera);
+  placeLabels();
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+})();
+</script>
